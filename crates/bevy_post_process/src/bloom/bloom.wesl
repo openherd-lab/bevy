@@ -170,11 +170,15 @@ fn sample_input_3x3_tent(uv: vec2<f32>) -> vec3<f32> {
 fn downsample_first(@location(0) output_uv: vec2<f32>) -> @location(0) vec4<f32> {
     let sample_uv = uniforms.viewport.xy + output_uv * uniforms.viewport.zw;
     var sample = sample_input_13_tap(sample_uv);
+    let exponents = bitcast<vec3<u32>>(sample) & vec3<u32>(0x7f800000u);
+    let broken = any(exponents == vec3<u32>(0x7f800000u));
     // Lower bound of 0.0001 is to avoid propagating multiplying by 0.0 through the
     // downscaling and upscaling which would result in black boxes.
-    // The upper bound is to prevent NaNs.
-    // with f32::MAX (E+38) Chrome fails with ":value 340282346999999984391321947108527833088.0 cannot be represented as 'f32'"
-    sample = clamp(sample, vec3<f32>(0.0001), vec3<f32>(3.40282347E+37));
+    // The upper bound is what `Rg11b10Ufloat` can hold: anything above would be written as infinity.
+    sample = clamp(sample, vec3<f32>(0.0001), vec3<f32>(64000.0));
+    // One pixel that's no number would spread through the smaller textures over the whole picture.
+    // What `clamp` and comparisons make of it is up to the graphics card, so look at the bits.
+    sample = select(sample, vec3<f32>(0.0001), broken);
 
 @if(USE_THRESHOLD)
     sample = soft_threshold(sample);
