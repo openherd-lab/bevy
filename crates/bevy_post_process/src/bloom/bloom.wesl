@@ -124,10 +124,16 @@ fn sample_input_13_tap(uv: vec2<f32>) -> vec3<f32> {
     var group2 = (d + e + g + h) * (0.125f / 4.0f);
     var group3 = (e + f + h + i) * (0.125f / 4.0f);
     var group4 = (j + k + l + m) * (0.5f / 4.0f);
+    // Of a colour below zero the average divides by nothing at -4.
+    group0 = max(group0, vec3<f32>(0.0));
     group0 *= karis_average(group0);
+    group1 = max(group1, vec3<f32>(0.0));
     group1 *= karis_average(group1);
+    group2 = max(group2, vec3<f32>(0.0));
     group2 *= karis_average(group2);
+    group3 = max(group3, vec3<f32>(0.0));
     group3 *= karis_average(group3);
+    group4 = max(group4, vec3<f32>(0.0));
     group4 *= karis_average(group4);
     return group0 + group1 + group2 + group3 + group4;
 } @else {
