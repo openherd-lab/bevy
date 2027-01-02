@@ -178,13 +178,17 @@ fn downsample_first(@location(0) output_uv: vec2<f32>) -> @location(0) vec4<f32>
     var sample = sample_input_13_tap(sample_uv);
     let exponents = bitcast<vec3<u32>>(sample) & vec3<u32>(0x7f800000u);
     let broken = any(exponents == vec3<u32>(0x7f800000u));
+    let none = any((bitcast<vec3<u32>>(sample) & vec3<u32>(0x007fffffu)) != vec3<u32>(0u)) && broken;
+    let below = any(sample < vec3<f32>(-0.001));
     // Lower bound of 0.0001 is to avoid propagating multiplying by 0.0 through the
     // downscaling and upscaling which would result in black boxes.
     // The upper bound is what `Rg11b10Ufloat` can hold: anything above would be written as infinity.
     sample = clamp(sample, vec3<f32>(0.0001), vec3<f32>(64000.0));
     // One pixel that's no number would spread through the smaller textures over the whole picture.
     // What `clamp` and comparisons make of it is up to the graphics card, so look at the bits.
-    sample = select(sample, vec3<f32>(0.0001), broken);
+    // Only to find them: no number is magenta, infinite green, below zero cyan.
+    if (below) { sample = vec3<f32>(0.0, 300.0, 300.0); }
+    if (broken) { sample = select(vec3<f32>(0.0, 300.0, 0.0), vec3<f32>(300.0, 0.0, 300.0), none); }
 
 @if(USE_THRESHOLD)
     sample = soft_threshold(sample);
